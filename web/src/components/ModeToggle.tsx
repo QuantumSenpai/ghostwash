@@ -40,6 +40,7 @@ export function ModeToggle({
       <div className="flex flex-wrap items-center gap-4">
         <Segmented<Mode>
           label="Mode"
+          disabled={disabled}
           value={mode}
           onChange={onModeChange}
           options={[
@@ -51,6 +52,7 @@ export function ModeToggle({
         {mode === "ml" && (
           <Segmented<Strength>
             label="Strength"
+            disabled={disabled}
             value={strength}
             onChange={onStrengthChange}
             options={[
@@ -80,6 +82,7 @@ export function ModeToggle({
         <div className="flex flex-col gap-1.5">
           <Segmented<Scope>
             label="Scope"
+            disabled={disabled}
             value={scope}
             onChange={onScopeChange}
             options={[

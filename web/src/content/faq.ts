@@ -6,15 +6,15 @@ export interface FaqItem {
 export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What does Ghostwash do?",
-    answer: "Ghostwash refines text for clarity, rhythm, and natural tone using a deterministic rule engine and an optional local language model running on the host machine.",
+    answer: "Ghostwash refines writing and code comments using rules or an optional local rewriting model. The Inspect workspace reports writing patterns, signed credentials, and local model signals.",
   },
   {
     question: "Is my text stored or logged?",
-    answer: "Uploaded files are deleted as soon as processing finishes. Generated results are retained for up to 24 hours and then deleted. Restarting the server clears all jobs. The browser never stores your text.",
+    answer: "Uploaded files are deleted after processing. Job results and generated files expire through periodic cleanup after the configured retention period, which defaults to 24 hours. Restarting clears the in-memory job list.",
   },
   {
     question: "Which file formats are supported?",
-    answer: "Supported formats are .txt, .md, .docx, and .pdf. Scanned PDFs without text layers are not supported. PDF generation is Latin text only.",
+    answer: "Humanize supports text, Markdown, Word, PDF, Excel XLSX, and common source files. Scanned pages need Tesseract and its language data. Inspect also supports JPG, PNG, WebP, MP4, and MOV. PDF exports rebuild the document layout.",
   },
   {
     question: "What are the input limits?",
@@ -29,8 +29,8 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer: "All rewrites are suggestions. You must always review meaning, nuance, and factual accuracy before using the refined text. Results can differ from any external checker.",
   },
   {
-    question: "Why style flags instead of an AI detector score?",
-    answer: "Style flags measure specific recurring formulas, transition crutches, and repetitive phrases from our rule set. We do not offer or claim AI detector metrics or external scores.",
+    question: "What can an inspection result tell me?",
+    answer: "Style flags measure patterns in writing. Local classifiers report directional signals for sampled text or frames and can return inconclusive. Content Credentials report signed declarations and the credential’s validation state. Use the underlying evidence when interpreting results.",
   },
   {
     question: "Do I need an account to use Ghostwash?",

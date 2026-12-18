@@ -25,8 +25,43 @@ export type DiffOp = {
 };
 
 export type ChangeUnit = {
-  unit: string;
+  unit: number;
+  location?: string;
   ops: DiffOp[];
+};
+
+export type Inspection = {
+  format: string;
+  text_status?: string;
+  pdf_pages?: { ocr_pages: number[]; unreadable_pages: number[] };
+  analysis?: {
+    style_score: number;
+    style_flags: FlagItem[];
+    invisible_count: number;
+    self_attributions: { unit: number; phrase: string }[];
+  };
+  c2pa?: {
+    status: string;
+    validation?: string;
+    reason?: string;
+    evidence?: { action: string | null; ai_use: string; source_type: string }[];
+  };
+  model_signal?: {
+    status: string;
+    model?: string;
+    verdict?: string;
+    score?: number;
+    frames?: { time: number; score: number }[];
+    reason?: string;
+  };
+  writing_model?: {
+    status: string;
+    model?: string;
+    verdict?: string;
+    total_segments?: number;
+    segments?: { index: number; score: number }[];
+    reason?: string;
+  };
 };
 
 export type JobResult = {
@@ -62,6 +97,7 @@ export type JobStatusResponse = {
   result: JobResult | null;
   error: string | null;
   model?: string | null;
+  inspection?: Inspection | null;
 };
 
 export type SSEEvent = {

@@ -11,7 +11,7 @@ router = APIRouter()
 @router.get("/jobs/{job_id}/download")
 def download(job_id: str, format: Literal["txt", "docx", "pdf"] | None = None):
     job = jobs.JOBS.get(job_id)
-    if not job or job.status != "done":
+    if not job or job.status != "done" or job.operation != "refine":
         raise HTTPException(404, "not ready")
     if format and job.kind != "text":
         raise HTTPException(422, "format is only for pasted-text jobs")

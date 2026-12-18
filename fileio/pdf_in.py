@@ -1,4 +1,8 @@
+import io
+import os
 import re
+import shutil
+import subprocess
 
 import pdfplumber
 
@@ -40,11 +44,32 @@ def _paragraphs(lines):
     return out
 
 
+def _read_scan(page, ocr):
+    resolution = min(210, 2600 * 72 / max(page.width, page.height))
+    with io.BytesIO() as image:
+        page.to_image(resolution=resolution).original.save(image, format="PNG")
+        return subprocess.run(
+            [ocr, "stdin", "stdout", "-l", os.environ.get("GHOSTWASH_OCR_LANGUAGE", "eng")],
+            input=image.getvalue(), capture_output=True, timeout=35, check=True,
+        ).stdout.decode("utf-8", errors="replace")
+
+
 def read(path):
-    units = []
+    units, locations, ocr_pages, unreadable_pages = [], [], [], []
+    ocr = shutil.which("tesseract")
     with pdfplumber.open(path) as pdf:
-        for page in pdf.pages:
-            lines = [l.strip() for l in (page.extract_text() or "").splitlines() if l.strip()]
-            units += _paragraphs(lines)
+        for number, page in enumerate(pdf.pages, start=1):
+            text = page.extract_text() or ""
+            if not text.strip() and page.images:
+                if ocr:
+                    try:
+                        text = _read_scan(page, ocr)
+                    except (OSError, ValueError, subprocess.SubprocessError):
+                        pass
+                (ocr_pages if text.strip() else unreadable_pages).append(number)
+            lines = [line.strip() for line in text.splitlines() if line.strip()]
+            paragraphs = _paragraphs(lines)
+            units.extend(paragraphs)
+            locations.extend([f"Page {number}"] * len(paragraphs))
     skip = {i for i, u in enumerate(units) if not u.endswith(_END) and len(u) < 80}
-    return Doc(units, "pdf", skip)
+    return Doc(units, "pdf", skip, {"locations": locations, "ocr_pages": ocr_pages, "unreadable_pages": unreadable_pages})

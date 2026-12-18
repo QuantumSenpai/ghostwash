@@ -7,7 +7,7 @@ import { TextInput } from "../../components/TextInput";
 import { Segmented } from "../../components/ui/Segmented";
 import { ProgressBar } from "../../components/ProgressBar";
 import { ScoreCard } from "../../components/ScoreCard";
-import { createJob, getJob, subscribeJobEvents } from "../../lib/api";
+import { createJob, waitForJob } from "../../lib/api";
 import { JobStatusResponse, Strength } from "../../lib/types";
 
 export default function ComparePage() {
@@ -18,12 +18,14 @@ export default function ComparePage() {
   const [rulesJob, setRulesJob] = useState<JobStatusResponse | null>(null);
   const [mlJob, setMlJob] = useState<JobStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const unsubRef = useRef<(() => void) | null>(null);
+  const request = useRef<AbortController | null>(null);
 
-  useEffect(() => () => unsubRef.current?.(), []);
+  useEffect(() => () => request.current?.abort(), []);
 
   const handleCompare = async () => {
-    if (!text.trim() || isRunning) return;
+    if (!text.trim() || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     setIsRunning(true);
     setError(null);
     setMlProgress(0);
@@ -32,19 +34,20 @@ export default function ComparePage() {
 
     try {
       const [rJob, mJob] = await Promise.all([
-        createJob({ text, mode: "rules", strength }),
-        createJob({ text, mode: "ml", strength }),
+        createJob({ text, mode: "rules", strength }, controller.signal),
+        createJob({ text, mode: "ml", strength }, controller.signal),
       ]);
-      getJob(rJob.id).then(setRulesJob).catch(() => {});
-      unsubRef.current = subscribeJobEvents(mJob.id, (ev) => {
-        setMlProgress(ev.progress);
-        if (ev.status === "done" || ev.status === "error") {
-          getJob(mJob.id).then((j) => { setMlJob(j); setIsRunning(false); });
-        }
-      });
+      const results = await Promise.all([
+        waitForJob(rJob.id, undefined, controller.signal).then((job) => { setRulesJob(job); return job; }),
+        waitForJob(mJob.id, (job) => setMlProgress(job.progress), controller.signal).then((job) => { setMlJob(job); return job; }),
+      ]);
+      const failures = results.flatMap((job) => job.status === "error" ? [job.error || "Processing failed"] : []);
+      if (failures.length) setError(failures.join(". "));
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Comparison failed");
-      setIsRunning(false);
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Comparison failed");
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setIsRunning(false);
     }
   };
 
@@ -87,7 +90,7 @@ export default function ComparePage() {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-[var(--color-text-secondary)] italic my-auto text-center">Rules output will appear here instantly.</p>
+            <p className="text-xs text-[var(--color-text-secondary)] italic my-auto text-center">Rules output will appear here when ready.</p>
           )}
         </Panel>
 

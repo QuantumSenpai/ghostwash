@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Button } from "./ui/Button";
+import { Button, buttonClass } from "./ui/Button";
 import { PhantomMark } from "./ui/PhantomMark";
 import { ProgressBar } from "./ProgressBar";
 import { JobStatusResponse, OutFormat } from "../lib/types";
 import { getDownloadUrl } from "../lib/api";
 import { formatModelLabel, isNoOpResult } from "../lib/site";
+import { ScoreCard } from "./ScoreCard";
 
 interface OutputPanelProps {
   job: JobStatusResponse | null;
@@ -40,7 +41,7 @@ export function OutputPanel({
     return (
       <div className="flex flex-col items-center justify-center p-8 h-80 text-center gap-4">
         <PhantomMark size={32} isProcessing={true} />
-        <ProgressBar progress={progress} statusText="Refining your text..." />
+        <ProgressBar progress={progress} statusText="Humanizing your input…" />
       </div>
     );
   }
@@ -53,7 +54,7 @@ export function OutputPanel({
         <p className="text-sm font-medium text-[var(--color-ink)]">
           We couldn&apos;t refine this text. Your original draft is still here, try again.
         </p>
-        <p className="text-xs text-[var(--color-text-secondary)] font-mono max-w-md">{displayError}</p>
+        <p role="alert" className="break-words text-xs text-[var(--color-text-secondary)] font-mono max-w-md">{displayError}</p>
         <Button size="sm" variant="secondary" onClick={onRetry} className="mt-2">
           Retry
         </Button>
@@ -105,18 +106,19 @@ export function OutputPanel({
       )}
 
       {isTextJob ? (
-        <div className="w-full h-72 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-ink)] leading-relaxed overflow-y-auto whitespace-pre-wrap select-text">
+        <div className="w-full max-h-72 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-ink)] leading-relaxed overflow-y-auto whitespace-pre-wrap break-words select-text">
           {refinedText}
         </div>
       ) : (
         <div className="w-full h-72 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] flex flex-col items-center justify-center gap-2 p-6 text-center">
-          <p className="text-sm font-medium text-[var(--color-ink)]">{job.filename || "Refined document"}</p>
+          <p className="break-all text-sm font-medium text-[var(--color-ink)]">{job.filename || "Refined document"}</p>
           <p className="text-xs text-[var(--color-text-secondary)]">Processed successfully.</p>
         </div>
       )}
 
+      {job.result && <ScoreCard result={job.result} />}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {isTextJob && (
             <Button size="sm" variant="secondary" onClick={() => handleCopy(refinedText)} className="h-8">
               {copied ? "Copied to clipboard" : "Copy text"}
@@ -124,25 +126,15 @@ export function OutputPanel({
           )}
           {isTextJob ? (
             (["txt", "docx", "pdf"] as OutFormat[]).map((fmt) => (
-              <a key={fmt} href={getDownloadUrl(job.id, fmt)} download className="no-underline">
-                <Button size="sm" variant="ghost" className="h-8 px-2.5 font-mono text-xs uppercase">
-                  .{fmt}
-                </Button>
-              </a>
+              <a key={fmt} href={getDownloadUrl(job.id, fmt)} download className={buttonClass("ghost", "sm", "font-mono uppercase")} aria-label={`Download ${fmt.toUpperCase()}`}>.{fmt}</a>
             ))
           ) : (
-            <a href={getDownloadUrl(job.id)} download className="no-underline">
-              <Button size="sm" variant="secondary" className="h-8">
-                Download file
-              </Button>
-            </a>
+            <a href={getDownloadUrl(job.id)} download className={buttonClass("secondary", "sm")}>Download file</a>
           )}
         </div>
 
-        <Link href={`/result/${job.id}`}>
-          <Button size="sm" variant="ghost" className="text-xs text-[var(--color-text-secondary)] hover:text-[var(--color-ink)]">
-            {noOp ? "See the check results →" : "Review what changed →"}
-          </Button>
+        <Link href={`/result/${job.id}`} className={buttonClass("ghost", "sm")}>
+          {noOp ? "See the check results →" : "Review what changed →"}
         </Link>
       </div>
     </div>

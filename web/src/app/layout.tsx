@@ -4,7 +4,6 @@ import "./globals.css";
 import { Providers } from "../components/Providers";
 import { Header } from "../components/Header";
 import { Footer } from "../components/Footer";
-import { CookieNotice } from "../components/CookieNotice";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -28,7 +27,7 @@ const ibmPlexMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   title: "Ghostwash",
-  description: "Cleaner, more natural writing.",
+  description: "Humanize documents and source comments. Inspect text, images, and video for AI signals locally.",
 };
 
 export default function RootLayout({
@@ -46,7 +45,6 @@ export default function RootLayout({
           <Header />
           <div className="flex-1 flex flex-col">{children}</div>
           <Footer />
-          <CookieNotice />
         </Providers>
       </body>
     </html>

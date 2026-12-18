@@ -11,7 +11,7 @@ import {
   Strength,
 } from "./types";
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "";
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -43,8 +43,9 @@ export async function getModels(signal?: AbortSignal): Promise<ModelInfo[]> {
 export async function createJob(params: {
   file?: File;
   text?: string;
-  mode: Mode;
-  strength: Strength;
+  mode?: Mode;
+  strength?: Strength;
+  operation?: "refine" | "inspect";
   scope?: Scope;
   style?: string;
   model?: string;
@@ -56,8 +57,9 @@ export async function createJob(params: {
   } else if (params.text !== undefined) {
     formData.append("text", params.text);
   }
-  formData.append("mode", params.mode);
-  formData.append("strength", params.strength);
+  if (params.mode) formData.append("mode", params.mode);
+  if (params.strength) formData.append("strength", params.strength);
+  if (params.operation) formData.append("operation", params.operation);
   if (params.scope) formData.append("scope", params.scope);
   if (params.style) formData.append("style", params.style);
   if (params.model) formData.append("model", params.model);
@@ -74,6 +76,20 @@ export async function createJob(params: {
 export async function getJob(id: string, signal?: AbortSignal): Promise<JobStatusResponse> {
   const res = await fetch(`${BASE_URL}/api/jobs/${encodeURIComponent(id)}`, { signal });
   return handleResponse<JobStatusResponse>(res);
+}
+
+export async function waitForJob(
+  id: string,
+  onProgress?: (job: JobStatusResponse) => void,
+  signal?: AbortSignal,
+): Promise<JobStatusResponse> {
+  for (;;) {
+    const job = await getJob(id, signal);
+    onProgress?.(job);
+    if (job.status === "done" || job.status === "error") return job;
+    await new Promise((resolve) => setTimeout(resolve, 550));
+    signal?.throwIfAborted();
+  }
 }
 
 export function subscribeJobEvents(
@@ -99,11 +115,8 @@ export function subscribeJobEvents(
 }
 
 export function getDownloadUrl(id: string, format?: OutFormat): string {
-  const url = new URL(`${BASE_URL}/api/jobs/${encodeURIComponent(id)}/download`);
-  if (format && format !== "same") {
-    url.searchParams.set("format", format);
-  }
-  return url.toString();
+  const path = `${BASE_URL}/api/jobs/${encodeURIComponent(id)}/download`;
+  return format && format !== "same" ? `${path}?format=${encodeURIComponent(format)}` : path;
 }
 
 export async function getStyles(signal?: AbortSignal): Promise<StylesResponse> {

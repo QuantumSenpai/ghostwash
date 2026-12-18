@@ -25,7 +25,8 @@ export function Footer() {
           <div className="flex flex-wrap gap-10">
             <div className="flex flex-col gap-2">
               <span className="font-medium text-[var(--color-ink)]">Studio</span>
-              <Link href="/#studio" className="hover:text-[var(--color-ink)]">Humanizer</Link>
+              <Link href="/studio" className="hover:text-[var(--color-ink)]">Humanizer</Link>
+              <Link href="/inspect" className="hover:text-[var(--color-ink)]">Inspect</Link>
               <Link href="/compare" className="hover:text-[var(--color-ink)]">Compare</Link>
               <Link href="/style" className="hover:text-[var(--color-ink)]">Styles</Link>
             </div>
@@ -52,8 +53,8 @@ export function Footer() {
 
             <div className="flex flex-col gap-2">
               <span className="font-medium text-[var(--color-ink)]">Legal & Attribution</span>
-              <Link href="/#privacy" className="hover:text-[var(--color-ink)]">Privacy</Link>
-              <Link href="/#terms" className="hover:text-[var(--color-ink)]">Terms</Link>
+              <Link href="/privacy" className="hover:text-[var(--color-ink)]">Privacy</Link>
+              <Link href="/terms" className="hover:text-[var(--color-ink)]">Terms</Link>
               <span className="text-[11px]">Updated {LAST_UPDATED}</span>
             </div>
           </div>

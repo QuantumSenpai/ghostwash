@@ -6,7 +6,14 @@ export const LAST_UPDATED = "October 2026";
 
 export const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024;
 export const MAX_CHARACTERS = 200000;
-export const ALLOWED_EXTENSIONS = [".txt", ".md", ".docx", ".pdf"];
+export const CODE_EXTENSIONS = [".py", ".js", ".jsx", ".ts", ".tsx", ".java", ".go", ".rs", ".c", ".h", ".cpp", ".cs", ".rb", ".sh", ".swift", ".kt", ".php"];
+export const REWRITE_EXTENSIONS = [".txt", ".md", ".markdown", ".docx", ".pdf", ".pdfx", ".xlsx", ...CODE_EXTENSIONS];
+export const INSPECT_EXTENSIONS = [...REWRITE_EXTENSIONS, ".jpg", ".jpeg", ".png", ".webp", ".mp4", ".mov"];
+
+export function fileExtension(filename: string): string {
+  const index = filename.lastIndexOf(".");
+  return index >= 0 ? filename.slice(index).toLowerCase() : "";
+}
 
 export const JOB_ID_REGEX = /^[a-f0-9]{32}$/;
 export const STYLE_NAME_REGEX = /^[\w-]{1,40}$/;
@@ -39,8 +46,8 @@ export function isValidFile(file: File): { valid: boolean; error?: string } {
     return { valid: false, error: "File exceeds 20 MB limit." };
   }
   const ext = "." + file.name.split(".").pop()?.toLowerCase();
-  if (!ALLOWED_EXTENSIONS.includes(ext)) {
-    return { valid: false, error: "Unsupported file type. Use .txt, .md, .docx, or .pdf." };
+  if (!REWRITE_EXTENSIONS.includes(ext)) {
+    return { valid: false, error: "Unsupported file type." };
   }
   return { valid: true };
 }

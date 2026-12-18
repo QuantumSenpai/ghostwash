@@ -81,7 +81,7 @@ export function StudioControls({
         onClick={onSubmit}
         className="min-w-[130px]"
       >
-        Refine text
+        Humanize
       </Button>
     </div>
   );

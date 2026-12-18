@@ -4,11 +4,11 @@ import React, { use, useEffect, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
-import { Button } from "../../../components/ui/Button";
+import { buttonClass } from "../../../components/ui/Button";
 import { Spinner } from "../../../components/ui/Spinner";
 import { ScoreCard } from "../../../components/ScoreCard";
 import { FlagList } from "../../../components/FlagList";
-import { getDownloadUrl, getJob, subscribeJobEvents } from "../../../lib/api";
+import { getDownloadUrl, waitForJob } from "../../../lib/api";
 import { formatModelLabel, isValidJobId } from "../../../lib/site";
 import { JobStatusResponse, OutFormat } from "../../../lib/types";
 
@@ -26,24 +26,18 @@ export default function ResultPage({ params }: { params: Promise<{ jobId: string
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    let unsub: (() => void) | undefined;
-    getJob(jobId)
+    const controller = new AbortController();
+    waitForJob(jobId, undefined, controller.signal)
       .then((data) => {
         setJob(data);
         setIsLoading(false);
-        if (data.status === "queued" || data.status === "running") {
-          unsub = subscribeJobEvents(jobId, (ev) => {
-            if (ev.status === "done" || ev.status === "error") {
-              getJob(jobId).then(setJob).catch(() => {});
-            }
-          });
-        }
       })
       .catch((err) => {
+        if (controller.signal.aborted) return;
         setError(err instanceof Error ? err.message : "Failed to load job");
         setIsLoading(false);
       });
-    return () => unsub?.();
+    return () => controller.abort();
   }, [jobId]);
 
   if (isLoading) {
@@ -55,12 +49,12 @@ export default function ResultPage({ params }: { params: Promise<{ jobId: string
     );
   }
 
-  if (error || !job || job.status === "error") {
+  if (error || !job || job.status === "error" || !job.result) {
     return (
       <main className="flex-1 flex flex-col items-center justify-center p-8 gap-4 text-center">
         <p className="text-sm font-medium text-[var(--color-ink)]">Unable to load job result.</p>
         <p className="text-xs text-[var(--color-text-secondary)] font-mono">{error || job?.error}</p>
-        <Link href="/studio"><Button variant="secondary" size="sm">Back to Studio</Button></Link>
+        <Link href="/studio" className={buttonClass("secondary", "sm")}>Back to Studio</Link>
       </main>
     );
   }
@@ -79,18 +73,14 @@ export default function ResultPage({ params }: { params: Promise<{ jobId: string
             </p>
           )}
         </div>
-        <div className="flex items-center gap-3">
-          <Link href="/studio"><Button variant="secondary" size="sm">Back to Studio</Button></Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/studio" className={buttonClass("secondary", "sm")}>Back to Studio</Link>
           {job.kind === "text" ? (
             (["txt", "docx", "pdf"] as OutFormat[]).map((fmt) => (
-              <a key={fmt} href={getDownloadUrl(job.id, fmt)} download className="no-underline">
-                <Button size="sm" variant="ghost" className="h-8 font-mono text-xs uppercase">.{fmt}</Button>
-              </a>
+              <a key={fmt} href={getDownloadUrl(job.id, fmt)} download className={buttonClass("ghost", "sm", "font-mono uppercase")}>.{fmt}</a>
             ))
           ) : (
-            <a href={getDownloadUrl(job.id)} download className="no-underline">
-              <Button size="sm" variant="primary">Download file</Button>
-            </a>
+            <a href={getDownloadUrl(job.id)} download className={buttonClass("primary", "sm")}>Download file</a>
           )}
         </div>
       </div>

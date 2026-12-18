@@ -1,101 +1,62 @@
 "use client";
 
-import React, { useState } from "react";
-import { useDropzone } from "react-dropzone";
+import { useId, useState } from "react";
 import { Button } from "./ui/Button";
-import { MAX_FILE_SIZE_BYTES } from "../lib/site";
+import { MAX_FILE_SIZE_BYTES, REWRITE_EXTENSIONS, fileExtension } from "../lib/site";
 
 interface FileDropzoneProps {
   selectedFile: File | null;
   onSelectFile: (file: File | null) => void;
+  extensions?: readonly string[];
   disabled?: boolean;
 }
 
 export function FileDropzone({
-  selectedFile,
-  onSelectFile,
-  disabled = false,
+  selectedFile, onSelectFile, extensions = REWRITE_EXTENSIONS, disabled = false,
 }: FileDropzoneProps) {
-  const [rejectError, setRejectError] = useState<string | null>(null);
+  const inputId = useId();
+  const [error, setError] = useState("");
+  const [dragging, setDragging] = useState(false);
 
-  const { getRootProps, getInputProps, isDragActive } = useDropzone({
-    disabled,
-    maxSize: MAX_FILE_SIZE_BYTES,
-    multiple: false,
-    accept: {
-      "text/plain": [".txt"],
-      "text/markdown": [".md"],
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
-      "application/pdf": [".pdf"],
-    },
-    onDropAccepted: (files) => {
-      setRejectError(null);
-      if (files[0]) onSelectFile(files[0]);
-    },
-    onDropRejected: (rejections) => {
-      const err = rejections[0]?.errors[0];
-      if (err?.code === "file-too-large") {
-        setRejectError("File exceeds 20 MB limit.");
-      } else {
-        setRejectError("Unsupported file type. Use .txt, .md, .docx, or .pdf.");
-      }
-    },
-  });
-
-  const formatSize = (bytes: number) => {
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  };
+  function choose(file?: File) {
+    if (!file || disabled) return;
+    if (!extensions.includes(fileExtension(file.name))) {
+      setError("This file format isn’t supported here.");
+    } else if (file.size > MAX_FILE_SIZE_BYTES || file.size === 0) {
+      setError(file.size ? "Choose a file smaller than 20 MB." : "This file is empty.");
+    } else {
+      setError("");
+      onSelectFile(file);
+    }
+  }
 
   if (selectedFile) {
     return (
-      <div className="flex flex-col gap-3 p-4 rounded-[var(--radius-input)] border border-[var(--color-border)] bg-[var(--color-surface-muted)] text-xs">
-        <div className="flex items-center justify-between">
-          <span className="font-medium text-[var(--color-ink)] truncate max-w-[240px]">
-            {selectedFile.name}
-          </span>
-          <span className="font-mono text-[var(--color-text-secondary)]">
-            {formatSize(selectedFile.size)}
-          </span>
+      <div className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-surface-muted p-3">
+        <div className="min-w-0 flex-1">
+          <p className="break-all text-sm font-medium">{selectedFile.name}</p>
+          <p className="text-xs text-text-secondary">{(selectedFile.size / 1024).toFixed(1)} KB</p>
         </div>
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => onSelectFile(null)}
-            disabled={disabled}
-            className="text-xs h-7 px-2"
-          >
-            Remove file
-          </Button>
-        </div>
+        <Button variant="ghost" size="sm" disabled={disabled} onClick={() => onSelectFile(null)}>Remove file</Button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div
-        {...getRootProps()}
-        className={`flex flex-col items-center justify-center p-8 rounded-[var(--radius-input)] border border-dashed transition-colors duration-150 cursor-pointer text-center ${
-          isDragActive
-            ? "border-[var(--color-accent)] bg-[var(--color-surface-muted)]"
-            : "border-[var(--color-border)] bg-[var(--color-surface)] hover:bg-[var(--color-surface-muted)]"
-        } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
-      >
-        <input {...getInputProps()} />
-        <p className="text-sm font-medium text-[var(--color-ink)] mb-1">
-          Drop your document here, or browse
-        </p>
-        <p className="font-mono text-xs text-[var(--color-text-secondary)]">
-          .txt, .md, .docx, .pdf up to 20 MB
-        </p>
+    <div className="grid gap-2">
+      <div className={`relative grid min-h-39 place-items-center rounded-lg border border-dashed px-4 py-7 text-center focus-within:ring-2 focus-within:ring-focus ${dragging ? "border-focus bg-success-bg" : "border-border bg-surface-muted"}`}
+        onDragOver={(event) => { event.preventDefault(); if (!disabled) setDragging(true); }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => { event.preventDefault(); setDragging(false); choose(event.dataTransfer.files[0]); }}>
+        <input id={inputId} type="file" className="sr-only" accept={extensions.join(",")} disabled={disabled}
+          onChange={(event) => { choose(event.target.files?.[0]); event.target.value = ""; }} />
+        <label htmlFor={inputId} className="cursor-pointer">
+          <span aria-hidden="true" className="mb-2 block text-lg text-success">↑</span>
+          <span className="block text-sm font-semibold">Choose a file</span>
+          <span className="mt-1 block text-xs text-text-secondary">or drop it here · 20 MB max</span>
+        </label>
       </div>
-      {rejectError && (
-        <p className="text-xs text-[var(--color-error)]" role="alert">
-          {rejectError}
-        </p>
-      )}
+      {error && <p className="text-xs text-error" role="alert">{error}</p>}
     </div>
   );
 }

@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from core.ml.models import resolve
-from core.pipeline import run, run_text
+from core.pipeline import inspect_file, inspect_text, run, run_text
 from core.style import load_style
-from fileio.base import save
+from fileio.base import output_suffix, save
 from fileio.txt_md import parse
 
 from . import config
@@ -66,15 +66,17 @@ class Job:
     created: float = field(default_factory=time.time)
     model: str | None = None
     scope: str = "flagged"
+    operation: str = "refine"
+    inspection: dict | None = None
 
 
-def create(kind, filename, mode, strength, style, out_format, data=None, text=None, model=None, scope="flagged"):
+def create(kind, filename, mode, strength, style, out_format, data=None, text=None, model=None, scope="flagged", operation="refine"):
     jid = uuid.uuid4().hex
     src = None
     if data is not None:
         src = config.UPLOADS / f"{jid}{Path(filename).suffix.lower()}"
         src.write_bytes(data)
-    job = Job(jid, kind, filename, mode, strength, style, out_format, src, text, model=model, scope=scope)
+    job = Job(jid, kind, filename, mode, strength, style, out_format, src, text, model=model, scope=scope, operation=operation)
     JOBS[jid] = job
     _QUEUE.put(jid)
     return job
@@ -82,7 +84,7 @@ def create(kind, filename, mode, strength, style, out_format, data=None, text=No
 
 def out_suffix(job):
     if job.out_format == "same":
-        return job.src.suffix.lower() if job.src else ".txt"
+        return output_suffix(job.src) if job.src else ".txt"
     return "." + job.out_format
 
 
@@ -118,6 +120,11 @@ def _execute(job):
         job.progress = min(f, 0.99)
 
     try:
+        if job.operation == "inspect":
+            job.inspection = inspect_file(job.src) if job.src else inspect_text(job.text)
+            job.progress = 1.0
+            job.status = "done"
+            return
         if job.mode == "ml" and job.model:
             _use_model(job.model)
         rw = _rewriter(job)

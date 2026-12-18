@@ -66,6 +66,7 @@ export function TextInput({
       </div>
 
       <textarea
+        aria-label="Draft text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={disabled}

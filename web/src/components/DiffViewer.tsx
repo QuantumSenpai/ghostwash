@@ -19,7 +19,7 @@ export function DiffViewer({ changes }: DiffViewerProps) {
 
       return {
         id: idx,
-        unitLabel: change.unit || `Section ${idx + 1}`,
+        unitLabel: change.location || `Section ${change.unit + 1}`,
         origNodes: origOps.map((op, oIdx) => {
           if (op.op === "equal") return <span key={oIdx}>{op.a}</span>;
           return (

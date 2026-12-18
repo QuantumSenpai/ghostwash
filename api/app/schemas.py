@@ -16,6 +16,8 @@ class JobOut(BaseModel):
     error: str | None
     model: str | None = None
     scope: Literal["flagged", "all"] = "flagged"
+    operation: Literal["refine", "inspect"] = "refine"
+    inspection: dict[str, Any] | None = None
 
 
 class StyleIn(BaseModel):

@@ -16,7 +16,6 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
     title: "Cookies and browser storage",
     content: [
       "Ghostwash uses no tracking cookies, analytics scripts, or advertising beacons.",
-      "The browser stores only your acknowledgement of the privacy notice in local storage.",
       "Your drafts, filenames, and results are never stored in browser local storage or session storage.",
     ],
   },
@@ -25,7 +24,7 @@ export const PRIVACY_SECTIONS: PolicySection[] = [
     content: [
       "Uploaded files are deleted immediately after processing finishes.",
       "Job results and generated files are retained in temporary server memory or cache for up to 24 hours, after which they are deleted.",
-      "Restarting the Ghostwash server clears all active and cached jobs immediately.",
+      "Restarting the Ghostwash server clears the in-memory job list. Generated files on disk are removed by periodic cleanup.",
       "Custom style samples are stored on the server filesystem until the server operator removes them manually.",
     ],
   },

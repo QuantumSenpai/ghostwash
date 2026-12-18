@@ -28,6 +28,10 @@ const sizeStyles: Record<ButtonSize, string> = {
   lg: "h-12 px-6 text-base gap-2.5",
 };
 
+export function buttonClass(variant: ButtonVariant, size: ButtonSize, className = "") {
+  return `inline-flex items-center justify-center rounded-[var(--radius-input)] transition-colors duration-150 select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles[variant]} ${sizeStyles[size]} ${className}`;
+}
+
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
@@ -49,7 +53,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={isDisabled}
-        className={`inline-flex items-center justify-center rounded-[var(--radius-input)] transition-all duration-150 ease-out select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] disabled:opacity-50 disabled:cursor-not-allowed ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+        className={buttonClass(variant, size, className)}
         {...props}
       >
         {isLoading && (

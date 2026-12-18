@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 
 export interface SegmentedOption<T extends string = string> {
   label: string;
@@ -11,6 +11,7 @@ export interface SegmentedProps<T extends string = string> {
   onChange: (value: T) => void;
   className?: string;
   label?: string;
+  disabled?: boolean;
 }
 
 export function Segmented<T extends string = string>({
@@ -19,7 +20,9 @@ export function Segmented<T extends string = string>({
   onChange,
   className = "",
   label,
+  disabled = false,
 }: SegmentedProps<T>) {
+  const group = useId();
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       {label && (
@@ -35,20 +38,15 @@ export function Segmented<T extends string = string>({
         {options.map((option) => {
           const isSelected = option.value === value;
           return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              onClick={() => onChange(option.value)}
-              className={`flex-1 min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-[calc(var(--radius-input)-4px)] transition-all duration-150 ease-out cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] ${
+            <label key={option.value} className={`relative flex-1 min-h-[36px] grid place-items-center px-3.5 py-1.5 text-center text-xs font-medium rounded-[calc(var(--radius-input)-4px)] transition-colors duration-150 cursor-pointer focus-within:ring-2 focus-within:ring-focus ${
                 isSelected
                   ? "bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs"
                   : "text-[var(--color-text-secondary)] hover:text-[var(--color-ink)]"
-              }`}
-            >
+              } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}>
+              <input type="radio" className="absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0" name={group} value={option.value}
+                checked={isSelected} onChange={() => onChange(option.value)} disabled={disabled} />
               {option.label}
-            </button>
+            </label>
           );
         })}
       </div>
